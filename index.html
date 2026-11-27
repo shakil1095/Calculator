@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calculator</title>
+<style>
+  :root { --bg:#14202b; --key:#1f3140; --op:#2c4a5e; --accent:#f2b84b; --text:#eef3f6; --dim:#8da3b2; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; margin:0; background:var(--bg); color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .app { height:100%; display:flex; flex-direction:column; padding:16px;
+    padding-top:calc(16px + env(safe-area-inset-top,0px));
+    padding-bottom:calc(16px + env(safe-area-inset-bottom,0px)); }
+  .screen { flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-end;
+    padding:8px 8px 20px; overflow:hidden; }
+  .expr { color:var(--dim); font-size:1.3rem; min-height:1.6rem; }
+  .value { font-size:3.6rem; font-weight:300; line-height:1.1; word-break:break-all; text-align:right; }
+  .pad { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+  button { border:0; border-radius:18px; padding:0; height:68px; font-size:1.5rem; color:var(--text);
+    background:var(--key); font-family:inherit; }
+  button:active { filter:brightness(1.3); }
+  button.op { background:var(--op); }
+  button.eq { background:var(--accent); color:#1a1a1a; font-weight:600; }
+  button:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="screen">
+    <div class="expr" id="expr"></div>
+    <div class="value" id="value">0</div>
+  </div>
+  <div class="pad" id="pad"></div>
+</div>
+<script>
+  var keys = [
+    ["AC","op"],["⌫","op"],["%","op"],["÷","op"],
+    ["7"],["8"],["9"],["×","op"],
+    ["4"],["5"],["6"],["−","op"],
+    ["1"],["2"],["3"],["+","op"],
+    ["0"],["."],["="," eq"]
+  ];
+  var cur = "0", prev = null, op = null, fresh = false;
+  var valueEl = document.getElementById("value");
+  var exprEl = document.getElementById("expr");
+  var pad = document.getElementById("pad");
+
+  function fmt(n) { return isFinite(n) ? String(+n.toPrecision(12)) : "Error"; }
+  function calc(a, b, o) {
+    a = +a; b = +b;
+    if (o === "+") return a + b;
+    if (o === "−") return a - b;
+    if (o === "×") return a * b;
+    if (o === "÷") return b === 0 ? NaN : a / b;
+    return b;
+  }
+  function show() {
+    valueEl.textContent = cur;
+    exprEl.textContent = op ? prev + " " + op : "";
+  }
+  function press(k) {
+    if (cur === "Error") { cur = "0"; prev = null; op = null; fresh = false; }
+    if (k >= "0" && k <= "9" && k.length === 1) {
+      if (fresh || cur === "0") { cur = k; fresh = false; }
+      else if (cur.length < 12) cur += k;
+    } else if (k === ".") {
+      if (fresh) { cur = "0."; fresh = false; }
+      else if (cur.indexOf(".") < 0) cur += ".";
+    } else if (k === "AC") {
+      cur = "0"; prev = null; op = null; fresh = false;
+    } else if (k === "⌫") {
+      if (!fresh) cur = cur.length > 1 ? cur.slice(0, -1) : "0";
+    } else if (k === "%") {
+      cur = fmt(+cur / 100);
+    } else if (k === "=") {
+      if (op) { cur = fmt(calc(prev, cur, op)); op = null; prev = null; fresh = true; }
+    } else {
+      if (op && !fresh) cur = fmt(calc(prev, cur, op));
+      prev = cur; op = k; fresh = true;
+    }
+    show();
+  }
+  keys.forEach(function (k) {
+    var b = document.createElement("button");
+    b.textContent = k[0];
+    b.className = (k[1] || "").trim();
+    if (k[0] === "0") b.style.gridColumn = "span 2";
+    b.addEventListener("click", function () { press(k[0]); });
+    pad.appendChild(b);
+  });
+  show();
+</script>
+</body>
+</html>
